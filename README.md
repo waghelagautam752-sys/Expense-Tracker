@@ -66,3 +66,4 @@ All expense endpoints require the `Authorization: Bearer <token>` header.
 | `POST` | `/expenses` | Add a new expense (`title`, `amount`, `date`) |
 | `PUT` | `/expenses/{expense_id}` | Update an existing expense |
 | `DELETE` | `/expenses/{expense_id}` | Delete an expense |
+# Expense-Tracker
