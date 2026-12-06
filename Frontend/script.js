@@ -1,5 +1,5 @@
 
-const API_URL = "http://127.0.0.1:8000";
+const API_URL = "https://expense-tracker-6h1v.onrender.com";
 
 const token = localStorage.getItem("token");
 if (!token) {
