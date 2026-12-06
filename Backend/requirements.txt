@@ -3,6 +3,6 @@ uvicorn
 pydantic
 python-dotenv
 sqlalchemy
-psycopg2-binary
+psycopg[binary]
 pyjwt
 passlib[bcrypt]
