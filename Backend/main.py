@@ -1,6 +1,9 @@
-from fastapi import FastAPI, Depends, HTTPException
+from fastapi import FastAPI, Depends, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
+from slowapi import Limiter, _rate_limit_exceeded_handler
+from slowapi.util import get_remote_address
+from slowapi.errors import RateLimitExceeded
 
 import model as models
 import schemas
@@ -9,7 +12,11 @@ from database import engine, get_db
 from auth import hash_password, verify_password, create_access_token, get_current_user
 models.Base.metadata.create_all(bind=engine)
 
+limiter = Limiter(key_func=get_remote_address)
+
 app = FastAPI()
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 app.add_middleware(
     CORSMiddleware,
@@ -25,7 +32,8 @@ def home():
 
 
 @app.post("/signup", status_code=201)
-def signup(user: schemas.UserCreate, db: Session = Depends(get_db)):
+@limiter.limit("5/minute")
+def signup(request: Request, user: schemas.UserCreate, db: Session = Depends(get_db)):
     existing = db.query(models.User).filter(models.User.email == user.email).first()
     if existing:
         raise HTTPException(status_code=400, detail="Email already registered")
@@ -41,7 +49,8 @@ def signup(user: schemas.UserCreate, db: Session = Depends(get_db)):
 
 
 @app.post("/login")
-def login(user: schemas.UserCreate, db: Session = Depends(get_db)):
+@limiter.limit("5/minute")
+def login(request: Request, user: schemas.UserCreate, db: Session = Depends(get_db)):
     db_user = db.query(models.User).filter(models.User.email == user.email).first()
     if not db_user or not verify_password(user.password, db_user.hashed_password):
         raise HTTPException(status_code=401, detail="Invalid email or password")
@@ -51,7 +60,9 @@ def login(user: schemas.UserCreate, db: Session = Depends(get_db)):
 
 
 @app.post("/expenses")
+@limiter.limit("30/minute")
 def create_expense(
+    request: Request,
     expense: schemas.ExpenseCreate,
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user)
@@ -79,7 +90,9 @@ def create_expense(
 
 
 @app.get("/expenses")
+@limiter.limit("30/minute")
 def get_expenses(
+    request: Request,
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user)
 ):
@@ -91,7 +104,9 @@ def get_expenses(
 
 
 @app.delete("/expenses/{expense_id}")
+@limiter.limit("30/minute")
 def delete_expense(
+    request: Request,
     expense_id: int,
     db: Session = Depends(get_db),
     current_user: models.User = Depends(get_current_user)
@@ -114,7 +129,9 @@ def delete_expense(
 
 
 @app.put("/expenses/{expense_id}")
+@limiter.limit("30/minute")
 def update_expense(
+    request: Request,
     expense_id: int,
     updated_data: schemas.ExpenseCreate,
     db: Session = Depends(get_db),

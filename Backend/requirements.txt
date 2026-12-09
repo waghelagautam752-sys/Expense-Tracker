@@ -6,3 +6,5 @@ sqlalchemy
 psycopg[binary]
 pyjwt
 passlib[bcrypt]
+
+slowapi
